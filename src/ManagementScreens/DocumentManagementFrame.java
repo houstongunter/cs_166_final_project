@@ -89,6 +89,7 @@ public final class DocumentManagementFrame extends JFrame {
         tabs.addTab("Add Document", createAddPanel());
         tabs.addTab("Delete Document", createDeletePanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 

@@ -5,12 +5,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The principal entities and relationship tables managed by the app. */
 public final class Entities {
 
     private Entities() {}
 
-    // ---- lookup lists for foreign keys: SELECT id, label
+    // lookup lists for foreign keys: SELECT id, label
     static final String MEMBERS =
             "SELECT member_id, first_name || ' ' || last_name || '  (#' || member_id || ', ' || status || ')' "
           + "FROM member ORDER BY first_name, last_name";
@@ -94,7 +93,6 @@ public final class Entities {
             + "       b.term_start, b.term_end,\n"
             + "       CASE WHEN b.term_start <= CURRENT_DATE AND (b.term_end IS NULL OR b.term_end >= CURRENT_DATE)\n"
             + "            THEN 'Current' ELSE 'Former' END AS term_status,\n"
-            + "       (p.member_id IS NOT NULL) AS president, br.name AS branch_led,\n"
             + "       (SELECT count(*) FROM event e WHERE e.runner_id = b.member_id) AS events_run\n"
             + "FROM board_member b\n"
             + "JOIN member m USING (member_id)\n"

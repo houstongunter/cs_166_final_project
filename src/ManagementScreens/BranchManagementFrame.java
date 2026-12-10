@@ -126,6 +126,7 @@ public final class BranchManagementFrame extends JFrame {
         tabs.addTab("InChargeOf", createLeadPanel());
         tabs.addTab("BelongsTo", createTeamPanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 

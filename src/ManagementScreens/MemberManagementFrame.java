@@ -98,6 +98,7 @@ public final class MemberManagementFrame extends JFrame {
         tabs.addTab("Add Member", createAddPanel());
         tabs.addTab("Manage Existing Members", createExistingMembersPanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 

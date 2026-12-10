@@ -35,7 +35,12 @@ public final class BoardMemberManagementFrame extends JFrame {
     private final JTextField positionTitle = new JTextField(24);
     private final JTextField termStart = new JTextField(24);
     private final JTextField termEnd = new JTextField(24);
+    private final JLabel selectedMember = new JLabel("Select a board member from the list.");
+    private final JTextField editPositionTitle = new JTextField(24);
+    private final JTextField editTermStart = new JTextField(24);
+    private final JTextField editTermEnd = new JTextField(24);
     private final JButton addButton = new JButton("Add Board Member");
+    private final JButton updateButton = new JButton("Save Board Member");
     private final JButton refreshButton = new JButton("Refresh");
     private final DefaultTableModel boardModel = new DefaultTableModel() {
         @Override public boolean isCellEditable(int row, int column) { return false; }
@@ -58,8 +63,11 @@ public final class BoardMemberManagementFrame extends JFrame {
         feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         boardTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        boardTable.setAutoCreateRowSorter(true);
+        boardTable.getSelectionModel().addListSelectionListener(event -> loadSelectedBoardMember());
         refreshButton.addActionListener(event -> refreshBoard("Board list refreshed."));
         addButton.addActionListener(event -> addBoardMember());
+        updateButton.addActionListener(event -> updateSelectedBoardMember());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -82,6 +90,7 @@ public final class BoardMemberManagementFrame extends JFrame {
         tabs.addTab("Add Board Member", createAddPanel());
         tabs.addTab("Board Members", createListPanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 
@@ -111,12 +120,46 @@ public final class BoardMemberManagementFrame extends JFrame {
     }
 
     private JPanel createListPanel() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        JPanel panel = new JPanel(new BorderLayout(8, 12));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(new JLabel("Adding a person already on the board is prevented by the database."),
+        panel.add(new JLabel("Select a board member to edit their details."),
                 BorderLayout.NORTH);
         panel.add(new JScrollPane(boardTable), BorderLayout.CENTER);
-        panel.add(refreshButton, BorderLayout.SOUTH);
+
+        JPanel editPanel = new JPanel(new GridBagLayout());
+        editPanel.setBorder(BorderFactory.createTitledBorder("Edit selected board member"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(5, 5, 5, 5);
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        c.gridwidth = 2;
+        c.weightx = 1;
+        editPanel.add(selectedMember, c);
+
+        c.gridwidth = 1;
+        addFormRow(editPanel, c, 1, "Position title *", editPositionTitle, "");
+        addFormRow(editPanel, c, 2, "Term starts *", editTermStart, "YYYY-MM-DD");
+        addFormRow(editPanel, c, 3, "Term ends", editTermEnd, "YYYY-MM-DD (blank = still serving)");
+
+        c.gridx = 1;
+        c.gridy = 4;
+        c.weightx = 1;
+        c.insets = new Insets(10, 5, 5, 5);
+        editPanel.add(updateButton, c);
+
+        JPanel actions = new JPanel(new BorderLayout());
+        actions.add(refreshButton, BorderLayout.WEST);
+        c.gridx = 0;
+        c.gridy = 5;
+        c.gridwidth = 3;
+        c.weightx = 1;
+        editPanel.add(actions, c);
+
+        panel.add(editPanel, BorderLayout.SOUTH);
+        updateButton.setEnabled(false);
         return panel;
     }
 
@@ -166,6 +209,77 @@ public final class BoardMemberManagementFrame extends JFrame {
             clearForm();
             refreshBoard(null);
         });
+    }
+
+    private void loadSelectedBoardMember() {
+        int selectedViewRow = boardTable.getSelectedRow();
+        if (selectedViewRow < 0) {
+            selectedMember.setText("Select a board member from the list.");
+            editPositionTitle.setText("");
+            editTermStart.setText("");
+            editTermEnd.setText("");
+            updateControls();
+            return;
+        }
+
+        int selectedRow = boardTable.convertRowIndexToModel(selectedViewRow);
+        Object id = boardModel.getValueAt(selectedRow, 0);
+        Object name = boardModel.getValueAt(selectedRow, 1);
+        selectedMember.setText(name + " (member ID " + id + ")");
+        editPositionTitle.setText(String.valueOf(boardModel.getValueAt(selectedRow,
+                boardModel.findColumn("Position Title"))));
+        editTermStart.setText(String.valueOf(boardModel.getValueAt(selectedRow,
+                boardModel.findColumn("Term Start"))));
+        editTermEnd.setText(valueOrBlank(boardModel.getValueAt(selectedRow,
+                boardModel.findColumn("Term End"))));
+        updateControls();
+    }
+
+    private void updateSelectedBoardMember() {
+        int selectedViewRow = boardTable.getSelectedRow();
+        if (selectedViewRow < 0) {
+            feedback.setText("Select a board member to edit.");
+            return;
+        }
+        int selectedRow = boardTable.convertRowIndexToModel(selectedViewRow);
+        Object id = boardModel.getValueAt(selectedRow, 0);
+        String oldTitle = String.valueOf(boardModel.getValueAt(selectedRow,
+                boardModel.findColumn("Position Title")));
+        String newTitle = editPositionTitle.getText().trim();
+        if ("President".equalsIgnoreCase(newTitle) && !"President".equalsIgnoreCase(oldTitle)) {
+            JOptionPane.showMessageDialog(this,
+                    "Use the presidency handover workflow to make someone President.",
+                    "Use presidency handover", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("member_id", id);
+        raw.put("position_title", editPositionTitle.getText());
+        raw.put("term_start", editTermStart.getText());
+        raw.put("term_end", editTermEnd.getText());
+        final Map<String, Object> values;
+        try {
+            values = Crud.parse(boardDef, raw, false);
+        } catch (Crud.ValidationException exception) {
+            showValidationErrors(exception);
+            return;
+        }
+
+        Map<String, Object> key = new LinkedHashMap<>();
+        key.put("member_id", id);
+        runTask(() -> Crud.update(boardDef, key, values), updated -> {
+            if (updated == 1) {
+                feedback.setText(selectedMember.getText() + " was updated.");
+                refreshBoard(null);
+            } else {
+                feedback.setText("No board member was updated; refresh the list and try again.");
+            }
+        });
+    }
+
+    private String valueOrBlank(Object value) {
+        return value == null ? "" : value.toString();
     }
 
     private void refreshBoard(String successMessage) {
@@ -223,8 +337,12 @@ public final class BoardMemberManagementFrame extends JFrame {
         termStart.setEnabled(!busy);
         termEnd.setEnabled(!busy);
         addButton.setEnabled(!busy);
+        updateButton.setEnabled(!busy && boardTable.getSelectedRow() >= 0);
         refreshButton.setEnabled(!busy);
         boardTable.setEnabled(!busy);
+        editPositionTitle.setEnabled(!busy);
+        editTermStart.setEnabled(!busy);
+        editTermEnd.setEnabled(!busy);
         updateControls();
     }
 
@@ -232,6 +350,10 @@ public final class BoardMemberManagementFrame extends JFrame {
         boolean hasMembers = member.getItemCount() > 0;
         addButton.setEnabled(!busy && activeWorker == null && hasMembers);
         member.setEnabled(!busy && hasMembers);
+        updateButton.setEnabled(!busy && activeWorker == null && boardTable.getSelectedRow() >= 0);
+        editPositionTitle.setEnabled(!busy && boardTable.getSelectedRow() >= 0);
+        editTermStart.setEnabled(!busy && boardTable.getSelectedRow() >= 0);
+        editTermEnd.setEnabled(!busy && boardTable.getSelectedRow() >= 0);
     }
 
     private void clearForm() {

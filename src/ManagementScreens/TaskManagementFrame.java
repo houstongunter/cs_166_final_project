@@ -37,7 +37,12 @@ public final class TaskManagementFrame extends JFrame {
     private final JComboBox<String> status = new JComboBox<>(choicesFor(taskDef, "status"));
     private final JComboBox<Item> assignedBy = new JComboBox<>();
     private final JComboBox<Item> assignedTo = new JComboBox<>();
+    private final JLabel selectedTask = new JLabel("Select a task from the list.");
+    private final JComboBox<String> editPriority = new JComboBox<>(choicesFor(taskDef, "priority"));
+    private final JComboBox<String> editStatus = new JComboBox<>(choicesFor(taskDef, "status"));
+    private final JTextField editDueDate = new JTextField(24);
     private final JButton addButton = new JButton("Create Task");
+    private final JButton updateButton = new JButton("Save Task Changes");
     private final JButton refreshButton = new JButton("Refresh");
     private final DefaultTableModel taskModel = new DefaultTableModel() {
         @Override public boolean isCellEditable(int row, int column) { return false; }
@@ -61,7 +66,9 @@ public final class TaskManagementFrame extends JFrame {
 
         taskTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         taskTable.setAutoCreateRowSorter(true);
+        taskTable.getSelectionModel().addListSelectionListener(event -> loadSelectedTask());
         addButton.addActionListener(event -> createTask());
+        updateButton.addActionListener(event -> updateSelectedTask());
         refreshButton.addActionListener(event -> refreshTasks("Task list refreshed."));
 
         addWindowListener(new java.awt.event.WindowAdapter() {
@@ -85,6 +92,7 @@ public final class TaskManagementFrame extends JFrame {
         tabs.addTab("Create Task", createTaskPanel());
         tabs.addTab("Tasks", createListPanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 
@@ -116,12 +124,46 @@ public final class TaskManagementFrame extends JFrame {
     }
 
     private JPanel createListPanel() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        JPanel panel = new JPanel(new BorderLayout(8, 12));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(new JLabel("Tasks include the assignee, assigner, status and overdue flag."),
+        panel.add(new JLabel("Select a task to edit its status, priority, and due date."),
                 BorderLayout.NORTH);
         panel.add(new JScrollPane(taskTable), BorderLayout.CENTER);
-        panel.add(refreshButton, BorderLayout.SOUTH);
+
+        JPanel editPanel = new JPanel(new GridBagLayout());
+        editPanel.setBorder(BorderFactory.createTitledBorder("Edit selected task"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(5, 5, 5, 5);
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        c.gridwidth = 2;
+        c.weightx = 1;
+        editPanel.add(selectedTask, c);
+
+        c.gridwidth = 1;
+        addFormRow(editPanel, c, 1, "Status", editStatus, "");
+        addFormRow(editPanel, c, 2, "Priority", editPriority, "");
+        addFormRow(editPanel, c, 3, "Due date", editDueDate, "YYYY-MM-DD (blank = none)");
+
+        c.gridx = 1;
+        c.gridy = 4;
+        c.weightx = 1;
+        c.insets = new Insets(10, 5, 5, 5);
+        editPanel.add(updateButton, c);
+
+        JPanel actions = new JPanel(new BorderLayout());
+        actions.add(refreshButton, BorderLayout.WEST);
+        c.gridx = 0;
+        c.gridy = 5;
+        c.gridwidth = 3;
+        c.weightx = 1;
+        editPanel.add(actions, c);
+
+        panel.add(editPanel, BorderLayout.SOUTH);
+        updateButton.setEnabled(false);
         return panel;
     }
 
@@ -165,6 +207,83 @@ public final class TaskManagementFrame extends JFrame {
             clearForm();
             refreshTasks(null);
         });
+    }
+
+    private void loadSelectedTask() {
+        int selectedViewRow = taskTable.getSelectedRow();
+        if (selectedViewRow < 0) {
+            selectedTask.setText("Select a task from the list.");
+            editStatus.setSelectedItem("To Do");
+            editPriority.setSelectedItem("Medium");
+            editDueDate.setText("");
+            updateControls();
+            return;
+        }
+
+        int selectedRow = taskTable.convertRowIndexToModel(selectedViewRow);
+        Object id = taskModel.getValueAt(selectedRow, 0);
+        Object titleValue = taskModel.getValueAt(selectedRow, 1);
+        selectedTask.setText(titleValue + " (task ID " + id + ")");
+        editDueDate.setText(valueOrBlank(taskModel.getValueAt(selectedRow,
+                taskModel.findColumn("Due Date"))));
+        editPriority.setSelectedItem(taskModel.getValueAt(selectedRow,
+                taskModel.findColumn("Priority")));
+        editStatus.setSelectedItem(taskModel.getValueAt(selectedRow,
+                taskModel.findColumn("Status")));
+        updateControls();
+    }
+
+    private void updateSelectedTask() {
+        int selectedViewRow = taskTable.getSelectedRow();
+        if (selectedViewRow < 0) {
+            feedback.setText("Select a task to edit.");
+            return;
+        }
+        int selectedRow = taskTable.convertRowIndexToModel(selectedViewRow);
+        Object id = taskModel.getValueAt(selectedRow, 0);
+
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("task_id", id);
+        raw.put("title", taskModel.getValueAt(selectedRow, 1));
+        raw.put("due_date", editDueDate.getText());
+        raw.put("priority", editPriority.getSelectedItem());
+        raw.put("status", editStatus.getSelectedItem());
+        raw.put("assigned_by", findBoardMemberId(
+                taskModel.getValueAt(selectedRow, taskModel.findColumn("Assigned By Name"))));
+        raw.put("assigned_to", findBoardMemberId(
+                taskModel.getValueAt(selectedRow, taskModel.findColumn("Assigned To Name"))));
+
+        final Map<String, Object> values;
+        try {
+            values = Crud.parse(taskDef, raw, false);
+        } catch (Crud.ValidationException exception) {
+            showValidationErrors(exception);
+            return;
+        }
+
+        Map<String, Object> key = new LinkedHashMap<>();
+        key.put("task_id", id);
+        runTask(() -> Crud.update(taskDef, key, values), updated -> {
+            if (updated == 1) {
+                feedback.setText(selectedTask.getText() + " was updated.");
+                refreshTasks(null);
+            } else {
+                feedback.setText("No task was updated; refresh the list and try again.");
+            }
+        });
+    }
+
+    private Object findBoardMemberId(Object name) {
+        if (name == null) return null;
+        for (int i = 0; i < assignedBy.getItemCount(); i++) {
+            Item item = assignedBy.getItemAt(i);
+            if (item.label.startsWith(name.toString() + " - ")) return item.id;
+        }
+        return null;
+    }
+
+    private String valueOrBlank(Object value) {
+        return value == null ? "" : value.toString();
     }
 
     private void refreshTasks(String successMessage) {
@@ -224,8 +343,12 @@ public final class TaskManagementFrame extends JFrame {
         assignedBy.setEnabled(!busy);
         assignedTo.setEnabled(!busy);
         addButton.setEnabled(!busy);
+        updateButton.setEnabled(!busy && taskTable.getSelectedRow() >= 0);
         refreshButton.setEnabled(!busy);
         taskTable.setEnabled(!busy);
+        editPriority.setEnabled(!busy);
+        editStatus.setEnabled(!busy);
+        editDueDate.setEnabled(!busy);
         updateControls();
     }
 
@@ -234,6 +357,11 @@ public final class TaskManagementFrame extends JFrame {
         addButton.setEnabled(!busy && activeWorker == null && hasBoardMembers);
         assignedBy.setEnabled(!busy && hasBoardMembers);
         assignedTo.setEnabled(!busy && assignedTo.getItemCount() > 0);
+        boolean hasSelectedTask = taskTable.getSelectedRow() >= 0;
+        updateButton.setEnabled(!busy && activeWorker == null && hasSelectedTask);
+        editPriority.setEnabled(!busy && hasSelectedTask);
+        editStatus.setEnabled(!busy && hasSelectedTask);
+        editDueDate.setEnabled(!busy && hasSelectedTask);
     }
 
     private void clearForm() {

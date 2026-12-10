@@ -140,6 +140,7 @@ public final class ReportManagementFrame extends JFrame {
         right.add(results, BorderLayout.SOUTH);
         results.setPreferredSize(new java.awt.Dimension(100, 300));
         content.add(right, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 

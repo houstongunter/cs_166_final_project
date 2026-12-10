@@ -102,6 +102,7 @@ public final class EventManagementFrame extends JFrame {
         tabs.addTab("Record Attendance", createAttendancePanel());
         tabs.addTab("Delete Event", createDeletePanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 

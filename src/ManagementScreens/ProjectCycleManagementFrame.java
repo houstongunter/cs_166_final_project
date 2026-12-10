@@ -109,6 +109,7 @@ public final class ProjectCycleManagementFrame extends JFrame {
         tabs.addTab("Edit Status", createStatusPanel());
         tabs.addTab("Add Participant", createParticipantPanel());
         content.add(tabs, BorderLayout.CENTER);
+        content.add(ScreenNavigation.createBackFooter(this), BorderLayout.SOUTH);
         return content;
     }
 
