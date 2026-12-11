@@ -8,12 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
-runs automated checks with run.sh --selftest: 
-lists and reports run, validation catches bad input, insert/load/update/delete work, 
-SQL-injection text is stored as plain data, constraints and triggers fire, 
-and the presidency transaction commits and rolls back correctly
- */
+/** run.sh --selftest. rolls everything back at the end. */
 public final class SelfTest {
 
     private SelfTest() {}
@@ -41,7 +36,7 @@ public final class SelfTest {
         return fail == 0;
     }
 
-    // ------------------------------------------------------------ helpers
+    // helpers
 
     private static void check(String name, Work w) {
         Savepoint sp = null;
@@ -56,7 +51,7 @@ public final class SelfTest {
         }
     }
 
-    /** Runs w and expects an SQLException with the given SQLState. */
+    // expect sqlstate, fail if it doesn't throw
     private static void expectError(String name, String state, Work w) {
         Savepoint sp = null;
         try {
@@ -108,7 +103,7 @@ public final class SelfTest {
         return result.rows.isEmpty() ? null : result.rows.get(0)[0];
     }
 
-    // ------------------------------------------------------------ tests
+    // tests
 
     private static void listsAndReports() {
         System.out.println("\nTable search queries");

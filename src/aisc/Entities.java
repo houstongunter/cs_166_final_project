@@ -108,11 +108,7 @@ public final class Entities {
         return d;
     }
 
-    /**
-      Presidential handover as ONE transaction: give the new person the
-     *President title, move the single president row to them, and retitle
-     * the outgoing President. Any trigger failure rolls everything back.
-     */
+    // one txn: new title, move president row, retitle the old one. rollback on trigger.
     static void makePresident(Object newId, String oldTitle) throws Exception {
         Db.Result currentPresident = Db.executeQuery("SELECT member_id FROM president", List.of());
         Object oldId = currentPresident.rows.isEmpty() ? null : currentPresident.rows.get(0)[0];
@@ -135,7 +131,7 @@ public final class Entities {
         }
     }
 
-    /** The three statements of a handover; the caller owns the transaction. */
+    // the 3 updates, caller starts/commits the txn
     static void handover(Object newId, Object oldId, String oldTitle) throws SQLException {
         Db.update("UPDATE board_member SET position_title = 'President' WHERE member_id = ?", newId);
         if (oldId == null) {
@@ -146,7 +142,7 @@ public final class Entities {
         }
     }
 
-    // ------------------------------------------------------------ ProjectManager
+    // ProjectManager
     static EntityDef projectManagers() {
         EntityDef d = new EntityDef("Project Managers", "project_manager",
                 "Members appointed to manage project cycles (ProjectManager ISA Member). The President cannot be one.");
@@ -167,7 +163,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ Branch
+    // Branch
     static EntityDef branches() {
         EntityDef d = new EntityDef("Branches", "branch",
                 "Club branches, each led by one serving board member (InChargeOf). The President leads no branch.");
@@ -189,7 +185,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ BelongsTo
+    // BelongsTo
     static EntityDef branchTeams() {
         EntityDef d = new EntityDef("Branch Teams", "belongs_to",
                 "Which members are on which branch team (BelongsTo, many-to-many). Only Active members can join.");
@@ -207,7 +203,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ Event
+    // Event
     static EntityDef events() {
         EntityDef d = new EntityDef("Events", "event",
                 "Meetings, workshops, speakers and socials. Each is run by a board member serving on that date (RunsEvent).");
@@ -238,7 +234,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ Attends
+    // Attends
     static EntityDef attendance() {
         EntityDef d = new EntityDef("Attendance", "attends",
                 "Event check-ins (Attends, many-to-many). Only Active members; the check-in must fall during the event.");
@@ -258,7 +254,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ ProjectCycle
+    // ProjectCycle
     static EntityDef projectCycles() {
         EntityDef d = new EntityDef("Project Cycles", "project_cycle",
                 "Quarter-long member projects, each managed by a project manager (Manages). Capacity is enforced.");
@@ -289,7 +285,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ ParticipatesIn
+    // ParticipatesIn
     static EntityDef participants() {
         EntityDef d = new EntityDef("Project Participants", "participates_in",
                 "Members working on project cycles (ParticipatesIn, many-to-many). Projects must be open and not full.");
@@ -307,7 +303,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ Task
+    // Task
     static EntityDef tasks() {
         EntityDef d = new EntityDef("Tasks", "task",
                 "Board to-dos (AssignedBy / AssignedTo). Both people must still be serving on the due date.");
@@ -335,7 +331,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ Document
+    // Document
     static EntityDef documents() {
         EntityDef d = new EntityDef("Documents", "document",
                 "Minutes, budgets, proposals and slides, each uploaded by a board member (UploadedBy).");

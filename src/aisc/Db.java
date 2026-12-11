@@ -173,7 +173,7 @@ public final class Db {
         TABLE_NAME.put("document", "document");
     }
 
-    // turns SQLException into a sentence for the user
+    // sql error -> something we can print
     public static String friendly(SQLException e) {
         String state = e.getSQLState() == null ? "" : e.getSQLState();
         ServerErrorMessage sem = (e instanceof PSQLException) ? ((PSQLException) e).getServerErrorMessage() : null;
@@ -189,7 +189,7 @@ public final class Db {
             case "23505":
                 return "Duplicate record: " + (detail != null ? detail : e.getMessage());
             case "23503": {
-                // Two cases: deleting a parent that is still referenced, or pointing at a missing parent.
+                // still referenced vs missing parent
                 if (detail != null && detail.contains("is still referenced from table")) {
                     String child = detail.replaceAll(".*referenced from table \"([a-z_]+)\".*", "$1");
                     return "This record cannot be deleted or changed because " + TABLE_NAME.getOrDefault(child, child)
