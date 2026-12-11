@@ -1,10 +1,5 @@
 package aisc;
 
-/**
- * One editable column of a table. Column names here are fixed by the
- * program (never typed by the user), so they may appear in SQL text; every
- * user-entered VALUE is bound through a PreparedStatement parameter.
- */
 public final class Field {
 
     public enum Kind { TEXT, TEXTAREA, INT, DATE, TIMESTAMP, CHOICE, LOOKUP }

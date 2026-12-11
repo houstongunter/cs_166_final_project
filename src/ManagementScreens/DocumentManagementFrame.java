@@ -265,7 +265,7 @@ public final class DocumentManagementFrame extends JFrame {
     }
 
     private void showValidationErrors(Crud.ValidationException exception) {
-        StringBuilder message = new StringBuilder("Please correct the following:\n");
+        StringBuilder message = new StringBuilder("Please fix the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Document information needs attention", JOptionPane.WARNING_MESSAGE);

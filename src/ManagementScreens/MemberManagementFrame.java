@@ -125,13 +125,13 @@ public final class MemberManagementFrame extends JFrame {
     private JPanel createExistingMembersPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(new JLabel("Select a member to change their status or remove them. Related records may prevent deletion."),
+        panel.add(new JLabel("Select a member"),
                 BorderLayout.NORTH);
         panel.add(new JScrollPane(memberTable), BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new BorderLayout(8, 8));
         JPanel statusActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        statusActions.add(new JLabel("Selected member status:"));
+        statusActions.add(new JLabel("Selected member status"));
         statusActions.add(statusEditor);
         statusActions.add(updateStatusButton);
         actions.add(statusActions, BorderLayout.NORTH);

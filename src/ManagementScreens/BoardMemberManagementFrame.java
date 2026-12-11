@@ -97,7 +97,7 @@ public final class BoardMemberManagementFrame extends JFrame {
         c.fill = GridBagConstraints.HORIZONTAL;
 
         addFormRow(panel, c, 0, "Member *", member, "");
-        addFormRow(panel, c, 1, "Position title *", positionTitle, "Up to 60 characters");
+        addFormRow(panel, c, 1, "Position title *", positionTitle, "");
         addFormRow(panel, c, 2, "Term starts *", termStart, "YYYY-MM-DD");
         addFormRow(panel, c, 3, "Term ends", termEnd, "YYYY-MM-DD (blank = still serving)");
 
@@ -108,16 +108,12 @@ public final class BoardMemberManagementFrame extends JFrame {
         panel.add(addButton, c);
         c.gridy = 5;
         c.insets = new Insets(10, 5, 5, 5);
-        panel.add(new JLabel("Add a board member here, then choose them as an event runner on the Events page."),
-                c);
         return panel;
     }
 
     private JPanel createListPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 12));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(new JLabel("Select a board member to edit their details."),
-                BorderLayout.NORTH);
         panel.add(new JScrollPane(boardTable), BorderLayout.CENTER);
 
         JPanel editPanel = new JPanel(new GridBagLayout());
@@ -206,7 +202,7 @@ public final class BoardMemberManagementFrame extends JFrame {
     private void loadSelectedBoardMember() {
         int selectedViewRow = boardTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            selectedMember.setText("Select a board member from the list.");
+            selectedMember.setText("");
             editPositionTitle.setText("");
             editTermStart.setText("");
             editTermEnd.setText("");
@@ -215,9 +211,8 @@ public final class BoardMemberManagementFrame extends JFrame {
         }
 
         int selectedRow = boardTable.convertRowIndexToModel(selectedViewRow);
-        Object id = boardModel.getValueAt(selectedRow, 0);
         Object name = boardModel.getValueAt(selectedRow, 1);
-        selectedMember.setText(name + " (member ID " + id + ")");
+        selectedMember.setText(String.valueOf(name));
         editPositionTitle.setText(String.valueOf(boardModel.getValueAt(selectedRow,
                 boardModel.findColumn("Position Title"))));
         editTermStart.setText(String.valueOf(boardModel.getValueAt(selectedRow,
@@ -241,8 +236,8 @@ public final class BoardMemberManagementFrame extends JFrame {
         String newTitle = editPositionTitle.getText().trim();
         if ("President".equalsIgnoreCase(newTitle) && !"President".equalsIgnoreCase(oldTitle)) {
             JOptionPane.showMessageDialog(this,
-                    "Use the presidency handover workflow to make someone President.",
-                    "Use presidency handover", JOptionPane.WARNING_MESSAGE);
+                    "Not allowed to make someone president.",
+                    "", JOptionPane.WARNING_MESSAGE);
             return;
         }
 

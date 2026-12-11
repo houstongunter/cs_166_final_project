@@ -153,7 +153,7 @@ public final class BranchManagementFrame extends JFrame {
     private JPanel createDeleteBranchPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(new JLabel("Select a branch to delete. Branches with team memberships cannot be deleted."),
+        panel.add(new JLabel("Select a branch to delete"),
                 BorderLayout.NORTH);
         panel.add(new JScrollPane(branchTable), BorderLayout.CENTER);
 
