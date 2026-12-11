@@ -31,11 +31,10 @@ public final class Crud {
     private static final DateTimeFormatter TS =
             DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm[:ss]").withResolverStyle(ResolverStyle.STRICT);
 
-    // ------------------------------------------------------------ validation
+    //  validating
 
-    /*
-     * Converts raw user input (Strings, or ids picked from a lookup) to typed
-     * values. Blank becomes null. Collects every problem before failing.
+    /*converts raw user input (Strings, or ids picked from a lookup) to typed
+      values
      */
     public static Map<String, Object> parse(EntityDef def, Map<String, Object> raw, boolean inserting)
             throws ValidationException {
@@ -95,9 +94,9 @@ public final class Crud {
         return out;
     }
 
-    // ------------------------------------------------------------ SQL
 
-    /** INSERT ... RETURNING the key columns. Blank defaulted columns are left out. */
+
+    /** adds a new row to a table and gives back the new row's key */
     public static Map<String, Object> insert(EntityDef def, Map<String, Object> vals) throws SQLException {
         StringJoiner cols = new StringJoiner(", "), marks = new StringJoiner(", ");
         List<Object> params = new ArrayList<>();
@@ -118,7 +117,7 @@ public final class Crud {
         }
     }
 
-    /** Loads one row by key as display strings / ids, ready to show or edit. */
+    /** loads one row by key as display strings  */
     public static Map<String, Object> load(EntityDef def, Map<String, Object> key) throws SQLException {
         StringJoiner cols = new StringJoiner(", ");
         for (Field f : def.fields) cols.add(f.column);
@@ -155,7 +154,7 @@ public final class Crud {
     }
     private static final DateTimeFormatter TS_OUT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    /** UPDATE every non-key column of the row identified by key. */
+    /* update non-key column of the row identified by key. */
     public static int update(EntityDef def, Map<String, Object> key, Map<String, Object> vals) throws SQLException {
         StringJoiner set = new StringJoiner(", ");
         List<Object> params = new ArrayList<>();

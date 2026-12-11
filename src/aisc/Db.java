@@ -173,7 +173,7 @@ public final class Db {
         TABLE_NAME.put("document", "document");
     }
 
-    // Turns a SQLException into a sentence for the user.
+    // turns SQLException into a sentence for the user
     public static String friendly(SQLException e) {
         String state = e.getSQLState() == null ? "" : e.getSQLState();
         ServerErrorMessage sem = (e instanceof PSQLException) ? ((PSQLException) e).getServerErrorMessage() : null;

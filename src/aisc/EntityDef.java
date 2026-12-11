@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Describes one table the app can create / search / update / delete.
- *
- * The list query is built as:
- *   listSelect + " WHERE (" + searchExpr + ") ILIKE ?"
- *              [+ " AND " + filterExpr + " = ?"] + groupBy + orderBy
- * and its first columns must be the key columns, in key order.
+ Describes one table the app can create / search / update / delete.
+ 
+list query is built as:
+   listSelect + " WHERE (" + searchExpr + ") ILIKE ?"
+             [+ " AND " + filterExpr + " = ?"] + groupBy + orderBy
+ and its first columns must be the key columns in order
  */
 public final class EntityDef {
 

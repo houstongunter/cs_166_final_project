@@ -9,9 +9,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Headless checks of the JDBC layer, run with  ./run.sh --selftest .
- * Everything happens inside one transaction that is rolled back at the end,
- * so the database is left exactly as it was.
+runs automated checks with run.sh --selftest: 
+lists and reports run, validation catches bad input, insert/load/update/delete work, 
+SQL-injection text is stored as plain data, constraints and triggers fire, 
+and the presidency transaction commits and rolls back correctly
  */
 public final class SelfTest {
 

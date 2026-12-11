@@ -3,15 +3,15 @@ package aisc;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A saved query the user can run from the Reports menu. */
+/** saved query user can run from Reports menu. */
 public final class Report {
 
-    /** A user-supplied value bound to one or more "?" markers. */
+    /** user-supplied value bound to one or more "?" markers */
     public static final class Param {
         public final String label;
-        public final String lookupSql;   // SELECT id, label (null = free text)
-        public final String defaultText; // for free text
-        public final boolean optional;   // adds an "(all)" choice bound as ''
+        public final String lookupSql;  
+        public final String defaultText;
+        public final boolean optional;  
         public final boolean integer;
 
         Param(String label, String lookupSql, String defaultText, boolean optional, boolean integer) {
@@ -28,7 +28,7 @@ public final class Report {
     public final String question;     // the question it answers, in plain words
     public final String sql;
     public final List<Param> params = new ArrayList<>();
-    /** bind[i] = index of the Param bound to the i-th "?" marker. */
+   
     public int[] bind = new int[0];
 
     public Report(String title, String tags, String question, String sql) {
