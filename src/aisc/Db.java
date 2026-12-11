@@ -209,12 +209,7 @@ public final class Db {
                         + " (" + constraint + ").";
             case "P0001": // RAISE EXCEPTION in one of the business-rule triggers
                 return "Business rule: " + (sem != null ? sem.getMessage() : e.getMessage());
-            case "22001":
-                return "A value is too long for its field.";
-            case "22007": case "22008":
-                return "A date or time value is not valid.";
-            case "40001": case "40P01":
-                return "Another user changed the same data at the same time. Please try again.";
+
             default:
                 if (state.startsWith("08")) {
                     return "Cannot reach the database server. Check that PostgreSQL is running and the connection settings are right.";
@@ -222,9 +217,7 @@ public final class Db {
                 if (state.equals("28P01") || state.equals("28000")) {
                     return "The database rejected the user name or password.";
                 }
-                if (state.equals("3D000")) {
-                    return "That database does not exist. Create it and run setup_db.sh first.";
-                }
+               
                 return e.getMessage();
         }
     }

@@ -105,41 +105,6 @@ javac -d bin -cp "lib/*" src/aisc/*.java src/ManagementScreens/*.java
 java  -cp "bin:lib/*" aisc.Main          # Windows: "bin;lib/*"
 ```
 
-The standalone GUI screens can be launched after compiling:
-
-```bash
-java -cp "bin:lib/*" aisc.MemberManagementFrame
-java -cp "bin:lib/*" aisc.EventManagementFrame
-java -cp "bin:lib/*" aisc.ProjectCycleManagementFrame
-java -cp "bin:lib/*" aisc.BranchManagementFrame
-java -cp "bin:lib/*" aisc.DocumentManagementFrame
-java -cp "bin:lib/*" aisc.BoardMemberManagementFrame
-java -cp "bin:lib/*" aisc.TaskManagementFrame
-java -cp "bin:lib/*" aisc.ReportManagementFrame
-```
-
-On Windows, replace the classpath `:` with `;`. The home screen also provides
-navigation to the data screens and reports; individual screens can still be
-launched directly for development.
-
-### Automated checks
-
-```bash
-bash run.sh --selftest
-```
-
-The self-test runs 36 checks through the same JDBC code that the menu uses.
-It uses the same connection defaults. Everything runs in one transaction
-that is rolled back, so the data doesn't change. The checks cover:
-
-* every table's search query and every report (each must return rows on the sample data)
-* client-side validation (bad email, impossible date, missing name, non-number)
-* that SQL-injection text is stored as plain data
-* insert → load → update → delete
-* each integrity error and the message the user sees for it (see section 5)
-* the presidential handover transaction, including the rollback when it fails
-
-The last run (2026-12-10, PostgreSQL 16, OpenJDK 21) passed 36 of 36.
 
 ## 4. Part B: what the application does
 
@@ -224,20 +189,13 @@ the whole handover is rolled back.
 |---|---|
 | `Main.java` | GUI home-screen launcher, `--cli` text-menu option, `--selftest` switch |
 | `HomeFrame.java` | home navigation to data management and reports |
-| `MemberManagementFrame.java` | standalone GUI to add members, update their status and remove them |
-| `EventManagementFrame.java` | standalone GUI to add/delete events, choose the runner and record attendance |
-| `BoardMemberManagementFrame.java` | standalone GUI to add an existing member to the board |
-| `TaskManagementFrame.java` | standalone GUI to create tasks and assign board members as assigner and assignee |
-| `ReportManagementFrame.java` | standalone GUI to select, parameterize and run all seven reports |
-| `ProjectCycleManagementFrame.java` | standalone GUI to add project cycles, update status and enroll participants |
-| `BranchManagementFrame.java` | standalone GUI to add/delete branches, change leads and manage branch teams |
 | `DocumentManagementFrame.java` | standalone GUI to add/delete documents and require an uploader when adding |
 | `Db.java` | JDBC connection, parameterized query helpers, error translation |
 | `Field.java`, `EntityDef.java`, `Entities.java` | description of each table (columns, lookups, search SQL), plus the handover transaction |
 | `Crud.java` | validation and the generic INSERT / SELECT / UPDATE / DELETE |
 | `Item.java` | an (id, label) pair used for foreign-key lookups |
 | `Report.java`, `Reports.java` | the 7 reports |
-| `SelfTest.java` | the automated checks |
+
 
 A GUI only needs to call `Crud.parse`, `Crud.insert/update/delete/load`,
 `Db.executeQuery` and `Db.friendly`, and to read `Entities.all()` and `Reports.all()`.

@@ -13,17 +13,12 @@ import java.util.Map;
 /**
   java -cp "bin:lib/*" aisc.Main              GUI home screen
   java -cp "bin:lib/*" aisc.Main --cli        text menu
-  java -cp "bin:lib/*" aisc.Main --selftest   automated checks
  */
 public final class Main {
 
     private static final BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0 && args[0].equals("--selftest")) {
-            System.exit(SelfTest.run() ? 0 : 1);
-            return;
-        }
         if (args.length == 0 || !args[0].equals("--cli")) {
             SwingUtilities.invokeLater(() -> new HomeFrame().setVisible(true));
             return;

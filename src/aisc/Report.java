@@ -43,11 +43,6 @@ public final class Report {
         return this;
     }
 
-    public Report text(String label, String def) {
-        params.add(new Param(label, null, def, false, false));
-        return this;
-    }
-
     public Report number(String label, String def) {
         params.add(new Param(label, null, def, false, true));
         return this;
