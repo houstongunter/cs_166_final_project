@@ -4,18 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The application's reports. Every user value is a "?" parameter.
- * Optional filters use the pattern  (? = '' OR col = ?)  where '' means "all".
- *
- * Coverage of the Phase 2 Part B categories:
- *   1 join, 2 ranking, 3 additional (project teams), 4 subquery,
- *   5 aggregate, 6 division ("all")
+holds the SQL for each report plus which inputs it needs
  */
 public final class Reports {
 
     private Reports() {}
 
-    /** Terms that have already started, newest first. */
+    /** terms that already started, newest first. */
     static final String TERMS_PAST =
             "SELECT academic_term, academic_term FROM event WHERE start_time < LOCALTIMESTAMP "
           + "GROUP BY academic_term ORDER BY min(start_time) DESC";

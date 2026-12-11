@@ -50,7 +50,7 @@ public final class Entities {
         return list;
     }
 
-    // ------------------------------------------------------------ Member
+    // Member
     static EntityDef members() {
         EntityDef d = new EntityDef("Members", "member",
                 "Everyone in the club. Search by name, email, major or ID; the table also shows branches and attendance.");
@@ -80,7 +80,7 @@ public final class Entities {
         return d;
     }
 
-    // ------------------------------------------------------------ BoardMember
+    // BoardMember
     static EntityDef boardMembers() {
         EntityDef d = new EntityDef("Board Members", "board_member",
                 "Officers (BoardMember ISA Member). Use the main menu option to hand over the presidency.");
@@ -109,8 +109,8 @@ public final class Entities {
     }
 
     /**
-     * Presidential handover as ONE transaction: give the new person the
-     * President title, move the single president row to them, and retitle
+      Presidential handover as ONE transaction: give the new person the
+     *President title, move the single president row to them, and retitle
      * the outgoing President. Any trigger failure rolls everything back.
      */
     static void makePresident(Object newId, String oldTitle) throws Exception {

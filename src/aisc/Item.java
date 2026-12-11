@@ -2,7 +2,7 @@ package aisc;
 
 import java.util.Objects;
 
-/** A lookup entry: the value bound to SQL plus the text the user sees. */
+/** lookup entry: the value bound to SQL and text user sees. */
 public final class Item {
     public final Object id;
     public final String label;

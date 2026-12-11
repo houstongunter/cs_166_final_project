@@ -11,10 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * GUI application entry point.
- *   java -cp "bin:lib/*" aisc.Main              GUI home screen
- *   java -cp "bin:lib/*" aisc.Main --cli        text menu
- *   java -cp "bin:lib/*" aisc.Main --selftest   automated checks
+  java -cp "bin:lib/*" aisc.Main              GUI home screen
+  java -cp "bin:lib/*" aisc.Main --cli        text menu
+  java -cp "bin:lib/*" aisc.Main --selftest   automated checks
  */
 public final class Main {
 
@@ -55,20 +54,21 @@ public final class Main {
         System.out.println("Bye.");
     }
 
-    // ------------------------------------------------------------ connection
+    // connection
 
     private static boolean connect() {
-        try {
-            Db.connect();
-            return true;
-        } catch (SQLException e) {
-            System.out.println("Could not connect: " + Db.friendly(e));
-            System.out.println("Check PostgreSQL and the PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD settings.");
-            return false;
-        }
+    try {
+        Db.connect();
+        System.out.println("Connected to the database.");
+        return true;
+    } catch (SQLException e) {
+        System.out.println("Could not connect: " + Db.friendly(e));
+        System.out.println("Set PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD, then run again.");
+        return false;
     }
+}
 
-    // ------------------------------------------------------------ one table
+    // one table
 
     private static void manage(EntityDef def) throws IOException {
         while (true) {
@@ -167,7 +167,7 @@ public final class Main {
         return key;
     }
 
-    /** Prompts for one field. Lookups take an ID; "?" lists the options. */
+    /** prompts for one field lookups take id */
     private static Object readField(Field f, String current) throws Exception {
         String label = f.label + (f.required && !f.hasDefault ? " *" : "");
         if (f.kind == Field.Kind.CHOICE) label += " [" + String.join("/", f.choices) + "]";
@@ -206,7 +206,7 @@ public final class Main {
         for (Item it : Db.items(sql)) System.out.printf("  %6s  %s%n", it.id, it.label);
     }
 
-    // ------------------------------------------------------------ reports
+    // reports
 
     private static void reports() throws IOException {
         List<Report> all = Reports.all();
@@ -248,7 +248,7 @@ public final class Main {
         }
     }
 
-    // ------------------------------------------------------------ presidency
+    // presidency
 
     private static void handover() throws IOException {
         try {
@@ -274,7 +274,7 @@ public final class Main {
         }
     }
 
-    // ------------------------------------------------------------ console helpers
+    // console helpers
 
     private static void print(Db.Result r, int maxRows) {
         int n = r.columns.size();
