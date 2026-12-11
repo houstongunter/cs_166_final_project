@@ -35,14 +35,12 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A GUI for selecting and running the application's seven reports. */
 public final class ReportManagementFrame extends JFrame {
 
     private final List<Report> reports = Reports.all();
     private final DefaultListModel<Report> reportModel = new DefaultListModel<>();
     private final JList<Report> reportList = new JList<>(reportModel);
     private final JLabel reportTitle = new JLabel("Select a report");
-    private final JLabel reportTags = new JLabel(" ");
     private final JTextArea reportQuestion = new JTextArea(3, 40);
     private final JPanel parameterPanel = new JPanel(new GridBagLayout());
     private final JButton runButton = new JButton("Run Report");
@@ -51,7 +49,6 @@ public final class ReportManagementFrame extends JFrame {
     };
     private final JTable resultTable = new JTable(resultModel);
     private final JPanel resultsBody = new JPanel(new BorderLayout());
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private final List<ParameterInput> parameterInputs = new ArrayList<>();
     private Map<String, List<Item>> lookupOptions = new LinkedHashMap<>();
     private Report selectedReport;
@@ -60,23 +57,20 @@ public final class ReportManagementFrame extends JFrame {
     private boolean busy;
 
     public ReportManagementFrame() {
-        super("AISC Club Manager - Reports");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(900, 600));
-        setSize(1100, 720);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         for (Report report : reports) reportModel.addElement(report);
+        // can only select one query
         reportList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         reportList.setCellRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                setText(value instanceof Report ? ((Report) value).title : "");
+                setText(((Report) value).title);
                 return this;
             }
         });
@@ -84,6 +78,7 @@ public final class ReportManagementFrame extends JFrame {
             if (!event.getValueIsAdjusting()) selectReport(reportList.getSelectedValue());
         });
         runButton.addActionListener(event -> runSelectedReport());
+        // can only select one row in the result
         resultTable.setAutoCreateRowSorter(true);
         resultTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
@@ -92,7 +87,7 @@ public final class ReportManagementFrame extends JFrame {
                 Db.cleanup();
             }
         });
-
+        //safety check, maybe delete later this kinda unnecessary
         reportList.setEnabled(false);
         runButton.setEnabled(false);
         loadLookupOptions();
@@ -112,7 +107,6 @@ public final class ReportManagementFrame extends JFrame {
         reportDetails.add(reportTitle, BorderLayout.NORTH);
 
         JPanel description = new JPanel(new BorderLayout(4, 4));
-        description.add(reportTags, BorderLayout.NORTH);
         reportQuestion.setEditable(false);
         reportQuestion.setLineWrap(true);
         reportQuestion.setWrapStyleWord(true);
@@ -163,7 +157,6 @@ public final class ReportManagementFrame extends JFrame {
             lookupOptions = options;
             reportList.setEnabled(true);
             reportList.setSelectedIndex(0);
-            feedback.setText("Connected. Choose a report and run it.");
         });
     }
 
@@ -174,18 +167,10 @@ public final class ReportManagementFrame extends JFrame {
         resultModel.setRowCount(0);
         resultModel.setColumnCount(0);
         showTableResults();
-        if (report == null) {
-            reportTitle.setText("Select a report");
-            reportTags.setText(" ");
-            reportQuestion.setText("");
-            runButton.setEnabled(false);
-            return;
-        }
 
         reportTitle.setText(report.title);
-        reportTags.setText(report.tags);
         reportQuestion.setText(report.question);
-        if (report.params.isEmpty()) {
+        if (report.params.isEmpty()) { // only Active Members who never attended query has no options
             parameterPanel.add(new JLabel("This report has no options."));
         } else {
             GridBagConstraints c = new GridBagConstraints();
@@ -274,9 +259,6 @@ public final class ReportManagementFrame extends JFrame {
                         result.columns.toArray(new Object[0]));
                 showTableResults();
             }
-            feedback.setText(result.rows.isEmpty()
-                    ? "Report complete: no matching rows."
-                    : "Report complete: " + result.rows.size() + " row(s).");
         });
     }
 
@@ -375,9 +357,6 @@ public final class ReportManagementFrame extends JFrame {
             if (input.param.lookupSql != null && !input.param.optional
                     && ((JComboBox<?>) input.component).getItemCount() == 0) {
                 requiredOptionsAvailable = false;
-                if (!busy) {
-                    feedback.setText("No available options for " + input.param.label + ".");
-                }
                 break;
             }
         }
@@ -422,7 +401,6 @@ public final class ReportManagementFrame extends JFrame {
     }
 
     private void showInputError(String message) {
-        feedback.setText(message);
         JOptionPane.showMessageDialog(this, message, "Check report options",
                 JOptionPane.WARNING_MESSAGE);
     }
@@ -436,7 +414,6 @@ public final class ReportManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The report could not be run.");
         JOptionPane.showMessageDialog(this, message, "Report failed", JOptionPane.ERROR_MESSAGE);
     }
 

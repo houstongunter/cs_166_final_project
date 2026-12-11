@@ -133,16 +133,12 @@ public final class Reports {
         r.add(new Report("7. Executive board member and branch team",
                 "Additional: board member lookup, branch/team join",
                 "For one executive board member, list the branch they lead and all general members on that branch team.",
-                "SELECT b.member_id AS board_member_id,\n"
-              + "       mb.first_name || ' ' || mb.last_name AS board_member,\n"
-              + "       b.position_title,\n"
-              + "       br.branch_id,\n"
+                "SELECT br.branch_id,\n"
               + "       br.name AS branch,\n"
               + "       m.member_id,\n"
               + "       m.first_name || ' ' || m.last_name AS member,\n"
               + "       m.email, m.status\n"
               + "FROM board_member b\n"
-              + "JOIN member mb ON mb.member_id = b.member_id\n"
               + "JOIN branch br ON br.lead_id = b.member_id\n"
               + "JOIN belongs_to bt ON bt.branch_id = br.branch_id\n"
               + "JOIN member m ON m.member_id = bt.member_id\n"

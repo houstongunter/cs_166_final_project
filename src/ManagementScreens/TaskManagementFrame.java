@@ -48,28 +48,25 @@ public final class TaskManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable taskTable = new JTable(taskModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public TaskManagementFrame() {
         super("AISC Club Manager - Tasks");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new java.awt.Dimension(850, 540));
-        setSize(1000, 620);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         taskTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         taskTable.setAutoCreateRowSorter(true);
         taskTable.getSelectionModel().addListSelectionListener(event -> loadSelectedTask());
         addButton.addActionListener(event -> createTask());
         updateButton.addActionListener(event -> updateSelectedTask());
-        refreshButton.addActionListener(event -> refreshTasks("Task list refreshed."));
+        refreshButton.addActionListener(event -> refreshTasks());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -77,7 +74,7 @@ public final class TaskManagementFrame extends JFrame {
             }
         });
 
-        refreshTasks("Connected. Tasks loaded.");
+        refreshTasks();
     }
 
     private JPanel createContent() {
@@ -203,9 +200,8 @@ public final class TaskManagementFrame extends JFrame {
         }
 
         runTask(() -> Crud.insert(taskDef, values), key -> {
-            feedback.setText("Task created successfully (ID " + key.get("task_id") + ").");
             clearForm();
-            refreshTasks(null);
+            refreshTasks();
         });
     }
 
@@ -236,7 +232,8 @@ public final class TaskManagementFrame extends JFrame {
     private void updateSelectedTask() {
         int selectedViewRow = taskTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a task to edit.");
+            JOptionPane.showMessageDialog(this, "Select a task to edit.",
+                    "Select a task", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = taskTable.convertRowIndexToModel(selectedViewRow);
@@ -265,10 +262,11 @@ public final class TaskManagementFrame extends JFrame {
         key.put("task_id", id);
         runTask(() -> Crud.update(taskDef, key, values), updated -> {
             if (updated == 1) {
-                feedback.setText(selectedTask.getText() + " was updated.");
-                refreshTasks(null);
+                refreshTasks();
             } else {
-                feedback.setText("No task was updated; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No task was updated; refresh the list and try again.",
+                        "Task not updated", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
@@ -286,7 +284,7 @@ public final class TaskManagementFrame extends JFrame {
         return value == null ? "" : value.toString();
     }
 
-    private void refreshTasks(String successMessage) {
+    private void refreshTasks() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -301,9 +299,6 @@ public final class TaskManagementFrame extends JFrame {
             setItems(assignedBy, data.boardMembers);
             setItems(assignedTo, data.boardMembers);
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.tasks.rows.size() + " tasks).");
-            }
         });
     }
 
@@ -374,7 +369,6 @@ public final class TaskManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the task information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Task information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -388,7 +382,6 @@ public final class TaskManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

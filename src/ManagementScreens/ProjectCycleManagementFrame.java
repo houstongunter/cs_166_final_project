@@ -62,21 +62,16 @@ public final class ProjectCycleManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable cycleTable = new JTable(cycleModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public ProjectCycleManagementFrame() {
-        super("AISC Club Manager - Project Cycles");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(850, 540));
-        setSize(1000, 650);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         cycleTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         cycleTable.setAutoCreateRowSorter(true);
@@ -85,7 +80,7 @@ public final class ProjectCycleManagementFrame extends JFrame {
         addButton.addActionListener(event -> addProjectCycle());
         addParticipantButton.addActionListener(event -> addParticipant());
         updateStatusButton.addActionListener(event -> updateSelectedStatus());
-        refreshButton.addActionListener(event -> refreshCycles("Project cycles refreshed."));
+        refreshButton.addActionListener(event -> refreshCycles());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -93,7 +88,7 @@ public final class ProjectCycleManagementFrame extends JFrame {
             }
         });
 
-        refreshCycles("Connected. Project cycles loaded.");
+        refreshCycles();
     }
 
     private JPanel createContent() {
@@ -218,15 +213,15 @@ public final class ProjectCycleManagementFrame extends JFrame {
 
         runTask(() -> Crud.insert(cycleDef, values), key -> {
             clearForm();
-            feedback.setText("Project cycle added successfully (ID " + key.get("project_id") + ").");
-            refreshCycles(null);
+            refreshCycles();
         });
     }
 
     private void updateSelectedStatus() {
         int selectedViewRow = cycleTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a project cycle to update its status.");
+            JOptionPane.showMessageDialog(this, "Select a project cycle to update its status.",
+                    "Select a project cycle", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = cycleTable.convertRowIndexToModel(selectedViewRow);
@@ -236,17 +231,20 @@ public final class ProjectCycleManagementFrame extends JFrame {
         String oldStatus = String.valueOf(cycleModel.getValueAt(selectedRow, statusColumn));
         String newStatus = String.valueOf(statusEditor.getSelectedItem());
         if (oldStatus.equals(newStatus)) {
-            feedback.setText(cycleTitle + " is already " + oldStatus + ".");
+            JOptionPane.showMessageDialog(this,
+                    cycleTitle + " is already " + oldStatus + ".",
+                    "Status unchanged", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         runTask(() -> Db.update("UPDATE project_cycle SET status = ? WHERE project_id = ?", newStatus, id),
                 updated -> {
                     if (updated == 1) {
-                        feedback.setText(cycleTitle + " status changed to " + newStatus + ".");
-                        refreshCycles(null);
+                        refreshCycles();
                     } else {
-                        feedback.setText("No project cycle was updated; refresh the list and try again.");
+                        JOptionPane.showMessageDialog(this,
+                                "No project cycle was updated; refresh the list and try again.",
+                                "Project cycle not updated", JOptionPane.WARNING_MESSAGE);
                     }
                 });
     }
@@ -269,12 +267,11 @@ public final class ProjectCycleManagementFrame extends JFrame {
         String memberLabel = selectedMember.label;
         String projectLabel = selectedProject.label;
         runTask(() -> Crud.insert(participantDef, values), key -> {
-            feedback.setText(memberLabel + " was added to " + projectLabel + ".");
-            refreshCycles(null);
+            refreshCycles();
         });
     }
 
-    private void refreshCycles(String successMessage) {
+    private void refreshCycles() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -295,9 +292,6 @@ public final class ProjectCycleManagementFrame extends JFrame {
             participantProject.removeAllItems();
             for (Item item : data.availableProjects) participantProject.addItem(item);
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.cycles.rows.size() + " cycles).");
-            }
         });
     }
 
@@ -379,7 +373,6 @@ public final class ProjectCycleManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the project cycle information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Project cycle information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -393,7 +386,6 @@ public final class ProjectCycleManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

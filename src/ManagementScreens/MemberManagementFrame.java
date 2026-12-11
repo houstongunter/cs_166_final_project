@@ -30,7 +30,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A small GUI for adding, updating the status of, and removing AISC members. */
 public final class MemberManagementFrame extends JFrame {
 
     private static final String[] MEMBER_STATUSES = {"Active", "Inactive", "Alumni"};
@@ -52,21 +51,16 @@ public final class MemberManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable memberTable = new JTable(memberModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public MemberManagementFrame() {
-        super("AISC Club Manager - Members");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(760, 520));
-        setSize(900, 600);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         memberTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         memberTable.setAutoCreateRowSorter(true);
@@ -75,7 +69,7 @@ public final class MemberManagementFrame extends JFrame {
         addButton.addActionListener(event -> addMember());
         removeButton.addActionListener(event -> removeSelectedMember());
         updateStatusButton.addActionListener(event -> updateSelectedMemberStatus());
-        refreshButton.addActionListener(event -> refreshMembers("Member list refreshed."));
+        refreshButton.addActionListener(event -> refreshMembers());
 
         addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent event) {
@@ -83,7 +77,7 @@ public final class MemberManagementFrame extends JFrame {
             }
         });
 
-        refreshMembers("Connected. Member list loaded.");
+        refreshMembers();
     }
 
     private JPanel createContent() {
@@ -188,15 +182,15 @@ public final class MemberManagementFrame extends JFrame {
 
         runTask(() -> Crud.insert(memberDef, values), key -> {
             clearForm();
-            feedback.setText("Member added successfully (ID " + key.get("member_id") + ").");
-            refreshMembers(null);
+            refreshMembers();
         });
     }
 
     private void removeSelectedMember() {
         int selectedViewRow = memberTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a member to remove.");
+            JOptionPane.showMessageDialog(this, "Select a member to remove.",
+                    "Select a member", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = memberTable.convertRowIndexToModel(selectedViewRow);
@@ -212,10 +206,11 @@ public final class MemberManagementFrame extends JFrame {
         key.put("member_id", id);
         runTask(() -> Crud.delete(memberDef, key), deleted -> {
             if (deleted == 1) {
-                feedback.setText("Member " + name + " was removed.");
-                refreshMembers(null);
+                refreshMembers();
             } else {
-                feedback.setText("No member was removed; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No member was removed; refresh the list and try again.",
+                        "Member not removed", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
@@ -223,7 +218,8 @@ public final class MemberManagementFrame extends JFrame {
     private void updateSelectedMemberStatus() {
         int selectedViewRow = memberTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a member to update their status.");
+            JOptionPane.showMessageDialog(this, "Select a member to update their status.",
+                    "Select a member", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = memberTable.convertRowIndexToModel(selectedViewRow);
@@ -234,21 +230,24 @@ public final class MemberManagementFrame extends JFrame {
         String oldStatus = String.valueOf(memberModel.getValueAt(selectedRow, statusColumn));
         String newStatus = String.valueOf(statusEditor.getSelectedItem());
         if (oldStatus.equals(newStatus)) {
-            feedback.setText(name + "'s status is already " + oldStatus + ".");
+            JOptionPane.showMessageDialog(this,
+                    name + "'s status is already " + oldStatus + ".",
+                    "Status unchanged", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         runTask(() -> Db.update("UPDATE member SET status = ? WHERE member_id = ?", newStatus, id), updated -> {
             if (updated == 1) {
-                feedback.setText(name + "'s status was changed to " + newStatus + ".");
-                refreshMembers(null);
+                refreshMembers();
             } else {
-                feedback.setText("No member was updated; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No member was updated; refresh the list and try again.",
+                        "Member not updated", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
 
-    private void refreshMembers(String successMessage) {
+    private void refreshMembers() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -259,9 +258,6 @@ public final class MemberManagementFrame extends JFrame {
             memberModel.setDataVector(result.rows.toArray(new Object[0][]),
                     result.columns.toArray(new Object[0]));
             updateSelectedMemberControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + result.rows.size() + " members).");
-            }
         });
     }
 
@@ -335,7 +331,6 @@ public final class MemberManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the member information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Member information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -349,7 +344,6 @@ public final class MemberManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

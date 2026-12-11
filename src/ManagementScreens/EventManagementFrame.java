@@ -55,21 +55,18 @@ public final class EventManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable eventTable = new JTable(eventModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public EventManagementFrame() {
         super("AISC Club Manager - Events");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new java.awt.Dimension(850, 540));
-        setSize(1000, 650);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         eventTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         eventTable.setAutoCreateRowSorter(true);
@@ -78,7 +75,7 @@ public final class EventManagementFrame extends JFrame {
         addButton.addActionListener(event -> addEvent());
         addAttendanceButton.addActionListener(event -> recordAttendance());
         deleteButton.addActionListener(event -> deleteSelectedEvent());
-        refreshButton.addActionListener(event -> refreshEvents("Event list refreshed."));
+        refreshButton.addActionListener(event -> refreshEvents());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -86,7 +83,7 @@ public final class EventManagementFrame extends JFrame {
             }
         });
 
-        refreshEvents("Connected. Event list loaded.");
+        refreshEvents();
     }
 
     private JPanel createContent() {
@@ -210,15 +207,15 @@ public final class EventManagementFrame extends JFrame {
 
         runTask(() -> Crud.insert(eventDef, values), key -> {
             clearForm();
-            feedback.setText("Event added successfully (ID " + key.get("event_id") + ").");
-            refreshEvents(null);
+            refreshEvents();
         });
     }
 
     private void deleteSelectedEvent() {
         int selectedViewRow = eventTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select an event to delete.");
+            JOptionPane.showMessageDialog(this, "Select an event to delete.",
+                    "Select an event", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = eventTable.convertRowIndexToModel(selectedViewRow);
@@ -233,10 +230,11 @@ public final class EventManagementFrame extends JFrame {
         key.put("event_id", id);
         runTask(() -> Crud.delete(eventDef, key), deleted -> {
             if (deleted == 1) {
-                feedback.setText("Event \"" + eventTitle + "\" was deleted.");
-                refreshEvents(null);
+                refreshEvents();
             } else {
-                feedback.setText("No event was deleted; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No event was deleted; refresh the list and try again.",
+                        "Event not deleted", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
@@ -259,13 +257,11 @@ public final class EventManagementFrame extends JFrame {
 
         runTask(() -> Crud.insert(attendanceDef, values), key -> {
             checkInTime.setText("");
-            feedback.setText("Attendance recorded for member " + key.get("member_id")
-                    + " at event " + key.get("event_id") + ".");
-            refreshEvents(null);
+            refreshEvents();
         });
     }
 
-    private void refreshEvents(String successMessage) {
+    private void refreshEvents() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -286,9 +282,6 @@ public final class EventManagementFrame extends JFrame {
             attendanceEvent.removeAllItems();
             for (Item item : data.attendanceEvents) attendanceEvent.addItem(item);
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.events.rows.size() + " events).");
-            }
         });
     }
 
@@ -363,7 +356,6 @@ public final class EventManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the form information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Form information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -377,7 +369,6 @@ public final class EventManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

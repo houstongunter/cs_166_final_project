@@ -44,21 +44,18 @@ public final class DocumentManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable documentTable = new JTable(documentModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public DocumentManagementFrame() {
         super("AISC Club Manager - Documents");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new java.awt.Dimension(850, 540));
-        setSize(1000, 620);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         documentTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         documentTable.setAutoCreateRowSorter(true);
@@ -66,7 +63,7 @@ public final class DocumentManagementFrame extends JFrame {
 
         addButton.addActionListener(event -> addDocument());
         deleteButton.addActionListener(event -> deleteSelectedDocument());
-        refreshButton.addActionListener(event -> refreshDocuments("Document list refreshed."));
+        refreshButton.addActionListener(event -> refreshDocuments());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -74,7 +71,7 @@ public final class DocumentManagementFrame extends JFrame {
             }
         });
 
-        refreshDocuments("Connected. Documents loaded.");
+        refreshDocuments();
     }
 
     private JPanel createContent() {
@@ -165,15 +162,15 @@ public final class DocumentManagementFrame extends JFrame {
 
         runTask(() -> Crud.insert(documentDef, values), key -> {
             clearForm();
-            feedback.setText("Document added successfully (ID " + key.get("document_id") + ").");
-            refreshDocuments(null);
+            refreshDocuments();
         });
     }
 
     private void deleteSelectedDocument() {
         int selectedViewRow = documentTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a document to delete.");
+            JOptionPane.showMessageDialog(this, "Select a document to delete.",
+                    "Select a document", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int row = documentTable.convertRowIndexToModel(selectedViewRow);
@@ -188,15 +185,16 @@ public final class DocumentManagementFrame extends JFrame {
         key.put("document_id", id);
         runTask(() -> Crud.delete(documentDef, key), deleted -> {
             if (deleted == 1) {
-                feedback.setText("Document \"" + documentTitle + "\" was deleted.");
-                refreshDocuments(null);
+                refreshDocuments();
             } else {
-                feedback.setText("No document was deleted; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No document was deleted; refresh the list and try again.",
+                        "Document not deleted", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
 
-    private void refreshDocuments(String successMessage) {
+    private void refreshDocuments() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -211,9 +209,6 @@ public final class DocumentManagementFrame extends JFrame {
             uploadedBy.removeAllItems();
             for (Item item : data.boardMembers) uploadedBy.addItem(item);
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.documents.rows.size() + " documents).");
-            }
         });
     }
 
@@ -275,7 +270,6 @@ public final class DocumentManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the document information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Document information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -289,7 +283,6 @@ public final class DocumentManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

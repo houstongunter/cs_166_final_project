@@ -70,7 +70,6 @@ public final class BranchManagementFrame extends JFrame {
     };
     private final JTable branchTable = new JTable(branchModel);
     private final JTable teamTable = new JTable(teamModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private Map<Object, Object> currentLeadsByBranch = new LinkedHashMap<>();
     private boolean connected;
@@ -78,14 +77,12 @@ public final class BranchManagementFrame extends JFrame {
 
     public BranchManagementFrame() {
         super("AISC Club Manager - Branches");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new java.awt.Dimension(850, 540));
-        setSize(1000, 650);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         branchTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         branchTable.setAutoCreateRowSorter(true);
@@ -100,8 +97,8 @@ public final class BranchManagementFrame extends JFrame {
         changeLeadButton.addActionListener(event -> changeBranchLead());
         addTeamMemberButton.addActionListener(event -> addTeamMember());
         removeTeamMemberButton.addActionListener(event -> removeSelectedTeamMember());
-        refreshBranchesButton.addActionListener(event -> refreshData("Branch list refreshed."));
-        refreshTeamsButton.addActionListener(event -> refreshData("Branch teams refreshed."));
+        refreshBranchesButton.addActionListener(event -> refreshData());
+        refreshTeamsButton.addActionListener(event -> refreshData());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent event) {
@@ -109,7 +106,7 @@ public final class BranchManagementFrame extends JFrame {
             }
         });
 
-        refreshData("Connected. Branch data loaded.");
+        refreshData();
     }
 
     private JPanel createContent() {
@@ -242,15 +239,15 @@ public final class BranchManagementFrame extends JFrame {
         }
         runTask(() -> Crud.insert(branchDef, values), key -> {
             clearAddForm();
-            feedback.setText("Branch added successfully (ID " + key.get("branch_id") + ").");
-            refreshData(null);
+            refreshData();
         });
     }
 
     private void deleteSelectedBranch() {
         int selectedViewRow = branchTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a branch to delete.");
+            JOptionPane.showMessageDialog(this, "Select a branch to delete.",
+                    "Select a branch", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int row = branchTable.convertRowIndexToModel(selectedViewRow);
@@ -265,10 +262,11 @@ public final class BranchManagementFrame extends JFrame {
         key.put("branch_id", id);
         runTask(() -> Crud.delete(branchDef, key), deleted -> {
             if (deleted == 1) {
-                feedback.setText("Branch \"" + branchName + "\" was deleted.");
-                refreshData(null);
+                refreshData();
             } else {
-                feedback.setText("No branch was deleted; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No branch was deleted; refresh the list and try again.",
+                        "Branch not deleted", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
@@ -277,21 +275,24 @@ public final class BranchManagementFrame extends JFrame {
         Item branch = (Item) leadBranch.getSelectedItem();
         Item lead = (Item) newLead.getSelectedItem();
         if (branch == null || lead == null) {
-            feedback.setText("Choose a branch and a board member.");
+            JOptionPane.showMessageDialog(this, "Choose a branch and a board member.",
+                    "Choose branch and lead", JOptionPane.WARNING_MESSAGE);
             return;
         }
         Object currentLead = currentLeadsByBranch.get(branch.id);
         if (Objects.equals(currentLead, lead.id)) {
-            feedback.setText(branch.label + " already has that lead.");
+            JOptionPane.showMessageDialog(this, branch.label + " already has that lead.",
+                    "Lead unchanged", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         runTask(() -> Db.update("UPDATE branch SET lead_id = ? WHERE branch_id = ?", lead.id, branch.id),
                 updated -> {
                     if (updated == 1) {
-                        feedback.setText(lead.label + " is now leading " + branch.label + ".");
-                        refreshData(null);
+                        refreshData();
                     } else {
-                        feedback.setText("No branch was updated; refresh the list and try again.");
+                        JOptionPane.showMessageDialog(this,
+                                "No branch was updated; refresh the list and try again.",
+                                "Branch not updated", JOptionPane.WARNING_MESSAGE);
                     }
                 });
     }
@@ -311,15 +312,15 @@ public final class BranchManagementFrame extends JFrame {
             return;
         }
         runTask(() -> Crud.insert(teamDef, values), key -> {
-            feedback.setText(member.label + " was added to " + branch.label + ".");
-            refreshData(null);
+            refreshData();
         });
     }
 
     private void removeSelectedTeamMember() {
         int selectedViewRow = teamTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a branch-team membership to remove.");
+            JOptionPane.showMessageDialog(this, "Select a branch-team membership to remove.",
+                    "Select a team membership", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int row = teamTable.convertRowIndexToModel(selectedViewRow);
@@ -337,15 +338,16 @@ public final class BranchManagementFrame extends JFrame {
         key.put("branch_id", branchId);
         runTask(() -> Crud.delete(teamDef, key), deleted -> {
             if (deleted == 1) {
-                feedback.setText(memberName + " was removed from " + branchName + ".");
-                refreshData(null);
+                refreshData();
             } else {
-                feedback.setText("No team membership was removed; refresh and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No team membership was removed; refresh and try again.",
+                        "Membership not removed", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
 
-    private void refreshData(String successMessage) {
+    private void refreshData() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -373,9 +375,6 @@ public final class BranchManagementFrame extends JFrame {
             setItems(teamMember, data.activeMembers);
             selectCurrentLead();
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.branches.rows.size() + " branches).");
-            }
         });
     }
 
@@ -470,7 +469,6 @@ public final class BranchManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the form information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Form information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -484,7 +482,6 @@ public final class BranchManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }

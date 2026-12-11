@@ -46,26 +46,23 @@ public final class BoardMemberManagementFrame extends JFrame {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable boardTable = new JTable(boardModel);
-    private final JLabel feedback = new JLabel("Connecting to the database...");
     private SwingWorker<?, ?> activeWorker;
     private boolean connected;
     private boolean busy;
 
     public BoardMemberManagementFrame() {
         super("AISC Club Manager - Board Members");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new java.awt.Dimension(800, 520));
-        setSize(950, 600);
+        setSize(820, 540);
         setLocationRelativeTo(null);
 
         add(createContent(), BorderLayout.CENTER);
-        add(feedback, BorderLayout.SOUTH);
-        feedback.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         boardTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         boardTable.setAutoCreateRowSorter(true);
         boardTable.getSelectionModel().addListSelectionListener(event -> loadSelectedBoardMember());
-        refreshButton.addActionListener(event -> refreshBoard("Board list refreshed."));
+        refreshButton.addActionListener(event -> refreshBoard());
         addButton.addActionListener(event -> addBoardMember());
         updateButton.addActionListener(event -> updateSelectedBoardMember());
 
@@ -75,7 +72,7 @@ public final class BoardMemberManagementFrame extends JFrame {
             }
         });
 
-        refreshBoard("Connected. Board members loaded.");
+        refreshBoard();
     }
 
     private JPanel createContent() {
@@ -204,10 +201,8 @@ public final class BoardMemberManagementFrame extends JFrame {
         }
 
         runTask(() -> Crud.insert(boardDef, values), key -> {
-            feedback.setText(selectedMember.label + " was added to the board (ID "
-                    + key.get("member_id") + ").");
             clearForm();
-            refreshBoard(null);
+            refreshBoard();
         });
     }
 
@@ -238,7 +233,8 @@ public final class BoardMemberManagementFrame extends JFrame {
     private void updateSelectedBoardMember() {
         int selectedViewRow = boardTable.getSelectedRow();
         if (selectedViewRow < 0) {
-            feedback.setText("Select a board member to edit.");
+            JOptionPane.showMessageDialog(this, "Select a board member to edit.",
+                    "Select a board member", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int selectedRow = boardTable.convertRowIndexToModel(selectedViewRow);
@@ -270,10 +266,11 @@ public final class BoardMemberManagementFrame extends JFrame {
         key.put("member_id", id);
         runTask(() -> Crud.update(boardDef, key, values), updated -> {
             if (updated == 1) {
-                feedback.setText(selectedMember.getText() + " was updated.");
-                refreshBoard(null);
+                refreshBoard();
             } else {
-                feedback.setText("No board member was updated; refresh the list and try again.");
+                JOptionPane.showMessageDialog(this,
+                        "No board member was updated; refresh the list and try again.",
+                        "Board member not updated", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
@@ -282,7 +279,7 @@ public final class BoardMemberManagementFrame extends JFrame {
         return value == null ? "" : value.toString();
     }
 
-    private void refreshBoard(String successMessage) {
+    private void refreshBoard() {
         runTask(() -> {
             if (!connected) {
                 Db.connect();
@@ -297,9 +294,6 @@ public final class BoardMemberManagementFrame extends JFrame {
             member.removeAllItems();
             for (Item item : data.members) member.addItem(item);
             updateControls();
-            if (successMessage != null) {
-                feedback.setText(successMessage + " (" + data.board.rows.size() + " board records).");
-            }
         });
     }
 
@@ -365,7 +359,6 @@ public final class BoardMemberManagementFrame extends JFrame {
     private void showValidationErrors(Crud.ValidationException exception) {
         StringBuilder message = new StringBuilder("Please correct the following:\n");
         for (String problem : exception.problems) message.append("\n\u2022 ").append(problem);
-        feedback.setText("Please correct the board member information.");
         JOptionPane.showMessageDialog(this, message.toString(),
                 "Board member information needs attention", JOptionPane.WARNING_MESSAGE);
     }
@@ -379,7 +372,6 @@ public final class BoardMemberManagementFrame extends JFrame {
         } else {
             message = error.getMessage();
         }
-        feedback.setText("The operation could not be completed.");
         JOptionPane.showMessageDialog(this, message, "Database operation failed",
                 JOptionPane.ERROR_MESSAGE);
     }
