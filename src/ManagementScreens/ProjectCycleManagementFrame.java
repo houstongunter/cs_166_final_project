@@ -28,7 +28,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A small GUI for managing project cycles and enrolling participants. */
 public final class ProjectCycleManagementFrame extends JFrame {
 
     private static final String ACTIVE_MEMBERS =

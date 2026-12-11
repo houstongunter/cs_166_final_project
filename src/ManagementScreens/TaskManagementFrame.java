@@ -27,7 +27,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A GUI for creating tasks and assigning board members to them. */
 public final class TaskManagementFrame extends JFrame {
 
     private final EntityDef taskDef = Entities.tasks();
@@ -53,9 +52,7 @@ public final class TaskManagementFrame extends JFrame {
     private boolean busy;
 
     public TaskManagementFrame() {
-        super("AISC Club Manager - Tasks");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(850, 540));
         setSize(820, 540);
         setLocationRelativeTo(null);
 

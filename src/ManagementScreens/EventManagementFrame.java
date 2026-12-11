@@ -27,7 +27,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A small GUI for managing events and recording event attendance. */
 public final class EventManagementFrame extends JFrame {
 
     private static final String ACTIVE_MEMBERS =
@@ -60,9 +59,7 @@ public final class EventManagementFrame extends JFrame {
     private boolean busy;
 
     public EventManagementFrame() {
-        super("AISC Club Manager - Events");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(850, 540));
         setSize(820, 540);
         setLocationRelativeTo(null);
 

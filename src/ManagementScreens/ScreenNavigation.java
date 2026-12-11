@@ -5,7 +5,6 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 
-/** Shared navigation controls for standalone Swing screens. */
 final class ScreenNavigation {
 
     private ScreenNavigation() {

@@ -27,7 +27,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A GUI for adding and deleting documents. */
 public final class DocumentManagementFrame extends JFrame {
 
     private final EntityDef documentDef = Entities.documents();
@@ -49,9 +48,7 @@ public final class DocumentManagementFrame extends JFrame {
     private boolean busy;
 
     public DocumentManagementFrame() {
-        super("AISC Club Manager - Documents");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(850, 540));
         setSize(820, 540);
         setLocationRelativeTo(null);
 

@@ -27,7 +27,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** A GUI for adding a member to the board. */
 public final class BoardMemberManagementFrame extends JFrame {
 
     private final EntityDef boardDef = Entities.boardMembers();
@@ -51,9 +50,7 @@ public final class BoardMemberManagementFrame extends JFrame {
     private boolean busy;
 
     public BoardMemberManagementFrame() {
-        super("AISC Club Manager - Board Members");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(800, 520));
         setSize(820, 540);
         setLocationRelativeTo(null);
 
